@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using NUnit.Framework;
 using SEE.Extensions;
 using SEE.Game;
@@ -51,6 +52,17 @@ namespace SEE.Controls.ReversibleActions
             return result;
         }
 
+        /// <summary>
+        /// Exercises the action's private selection handler without simulating input devices.
+        /// This does not replace an end-to-end input selection test.
+        /// </summary>
+        private static void InvokeToggleMark(MarkAction action, GameObject target)
+        {
+            MethodInfo method = typeof(MarkAction).GetMethod("ToggleMark", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(method, Is.Not.Null);
+            method.Invoke(action, new object[] { target });
+        }
+
         [TestCase(4.0f, 2.0f)]
         [TestCase(2.0f, 4.0f)]
         [TestCase(3.0f, 3.0f)]
@@ -61,7 +73,7 @@ namespace SEE.Controls.ReversibleActions
             Physics.SyncTransforms();
 
             MarkAction action = new MarkAction();
-            action.ToggleMark(node);
+            InvokeToggleMark(action, node);
 
             Bounds bounds = node.transform.Find(GameNodeMarker.MarkerName).GetComponent<Renderer>().bounds;
             float diameter = Mathf.Min(width, depth);
@@ -153,7 +165,7 @@ namespace SEE.Controls.ReversibleActions
             GameNodeMarker.SetMarked(node, initiallyMarked);
             MarkAction action = new MarkAction();
 
-            action.ToggleMark(node);
+            InvokeToggleMark(action, node);
 
             Assert.That(GameNodeMarker.IsMarked(node), Is.EqualTo(!initiallyMarked));
             Assert.That(action.CurrentProgress(), Is.EqualTo(IReversibleAction.Progress.Completed));
@@ -169,7 +181,7 @@ namespace SEE.Controls.ReversibleActions
         public void HistoryResolvesRecreatedNodeByID()
         {
             MarkAction action = new MarkAction();
-            action.ToggleMark(node);
+            InvokeToggleMark(action, node);
             string id = node.name;
             Destroyer.Destroy(node);
             node = CreateNode(id);
@@ -185,7 +197,7 @@ namespace SEE.Controls.ReversibleActions
         public void NewInstanceHasIndependentHistoryAndCorrectMenuEntry()
         {
             MarkAction action = new MarkAction();
-            action.ToggleMark(node);
+            InvokeToggleMark(action, node);
 
             IReversibleAction next = action.NewInstance();
 
